@@ -10,12 +10,12 @@ from sklearn.accmetr import *
 import subprocess
 import tensorflow as tf
 
-api_key = "WTuMOibXWmpTqjvscYHSaaCOjjXCakkJ"
+api_key = ""
 model = "pixtral-large-2411"
 client = Mistral(api_key=api_key)
 
 app = Flask(__name__)
-app.secret_key = "Qazwsx@123"  
+app.secret_key = ""  
 
 
 link = mysql.connector.connect(
