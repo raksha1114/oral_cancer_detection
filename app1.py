@@ -9,10 +9,13 @@ import os
 from sklearn.accmetr import *
 import subprocess
 import tensorflow as tf
-
-api_key = ""
-model = "pixtral-large-2411"
-client = Mistral(api_key=api_key)
+from PIL import Image
+#from mistralai import Mistral
+from groq import Groq
+from PIL import Image
+import json
+import base64
+import io
 
 app = Flask(__name__)
 app.secret_key = ""  
@@ -24,7 +27,10 @@ link = mysql.connector.connect(
     password = '', 
     database = 'oraldisease_2024'
 )
-
+        
+def encode_image(image_path):
+    with open(image_path, "rb") as image_file:
+        return base64.b64encode(image_file.read()).decode("utf-8")
 
 
 @app.after_request
@@ -145,27 +151,53 @@ def upload():
     hsv_img = cv2.cvtColor(ci, cv2.COLOR_BGR2HSV)
     binary = cv2.inRange(hsv_img, lower_green, upper_green)
     cv2.imwrite("static/Binary/"+image.filename,gray)
-    try:
-      flist=[]
-      with open('model.h5') as f:
-         for line in f:
-             flist.append(line)
-      dataval=''
-      for i in range(len(flist)):
-          if str(val) in flist[i]:
-              dataval=flist[i]
+    
+    image_path = imagepath
+    image_base64 = encode_image(image_path)
 
-      strv=[]
-      dataval=dataval.replace('\n','')
-      strv=dataval.split('-')
-      op=str(strv[3])
-      acc1=densenet()
-      acc=str(strv[2])
-      print(op)
+    # Initialize Groq client
+   
+    client = Groq(api_key="<YOUR_API_KEY>")
+    # Chat completion request
+    chat_completion = client.chat.completions.create(
+        messages=[
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": (
+                            "You are an expert in medical imaging analysis.\n\n"
+                            "Analyze the given oral cavity image carefully and classify it as one of the following:\n"
+                            "- 'Cancer' if the image shows signs of oral cancer.\n"
+                            "- 'Non-cancer' if the image does not show signs of oral cancer.\n\n"
+                            "Focus on details such as:\n"
+                            "- Abnormal lesions, discolorations, or growths\n"
+                            "- Texture irregularities or tissue inflammation\n"
+                            "- Presence of malignant-appearing patterns\n\n"
+                            "Return ONLY the result in the exact JSON format below:\n"
+                            "{\"diagnosis\": \"Cancer\"} or {\"diagnosis\": \"Non-cancer\"}\n\n"
+                            "Do not include any explanation, text, or comments. Only return the JSON."
+                        )
+                    },
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": f"data:image/jpeg;base64,{image_base64}",
+                        },
+                    },
+                ],
+            }
+        ],
+        model="meta-llama/llama-4-scout-17b-16e-instruct",
+    )
 
-    except:
-      op="Not Available"
-      acc="Not Available"
+    # Extracting and cleaning the response
+    response_text = chat_completion.choices[0].message.content
+    cleaned_data = json.loads(response_text[response_text.find("{"):response_text.rfind("}") + 1])
+    op = cleaned_data["diagnosis"]
+    acc=vgg19()
+    acc1=densenet()
     try:
       acc_float = float(acc) if acc != "Not Available" else 0
       acc1_float = float(acc1) if acc1 != "Not Available" else 0
