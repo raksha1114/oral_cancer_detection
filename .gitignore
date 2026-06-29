@@ -1,0 +1,68 @@
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual Environment
+.venv/
+venv/
+env/
+
+# Flask
+instance/
+.webassets-cache/
+
+# Environment Variables
+.env
+.env.*
+
+# VS Code
+.vscode/
+
+# PyCharm
+.idea/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+
+
+# Model files
+*.h5
+*.hdf5
+*.pkl
+*.joblib
+
+# Database files
+*.db
+*.sqlite3
+
+# Logs
+*.log
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Build files
+build/
+dist/
+*.egg-info/
+
+# Temporary files
+*.tmp
+*.temp
+
+# Uploaded files (if generated dynamically)
+uploads/
+static/uploads/
+
+# Generated images/reports
+*.png
+*.jpg
+*.jpeg
+*.pdf
+
+# Exceptions (keep required static assets)
+!static/images/
+!static/*.png
